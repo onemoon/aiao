@@ -1,73 +1,86 @@
 [
-  { "file": "apps/fullstack-e2e/eslint.config.mjs", "kind": "@aiao/rx-collaboration/**", "count": 1, "task": "T15" },
   {
-    "file": "apps/fullstack-e2e/playwright.config.ts",
-    "kind": "packages/rx-collaboration/scripts",
-    "count": 3,
-    "task": "T15"
+    "file": "apps/fullstack-e2e/e2e-app.mjs",
+    "kind": "packages/rx-collaboration/shop",
+    "count": 2,
+    "task": "T14"
   },
   {
-    "file": "apps/fullstack-e2e/scripts/e2e.mjs",
-    "kind": "packages/rx-collaboration/scripts",
+    "file": "apps/fullstack-e2e/e2e/projection-guard.spec.ts",
+    "kind": "packages/rx-collaboration/shop",
     "count": 1,
-    "task": "T15"
+    "task": "T14"
   },
-  { "file": "deploy/local/docker-compose.yml", "kind": "packages/rx-collaboration/scripts", "count": 1, "task": "T16" },
+  {
+    "file": "apps/storefront/src/app/model/notices.spec.ts",
+    "kind": "packages/rx-collaboration/shop",
+    "count": 2,
+    "task": "T14"
+  },
   {
     "file": "deploy/scripts/deploy-local.mjs",
-    "kind": "packages/rx-collaboration/supabase/functions",
-    "count": 2,
-    "task": "T16"
+    "kind": "packages/rx-collaboration/shop",
+    "count": 1,
+    "task": "T14"
   },
-  { "file": "deploy/scripts/deploy-local.mjs", "kind": "rx-collaboration:build-edge", "count": 1, "task": "T16" },
   {
     "file": "deploy/scripts/lib/paths.mjs",
-    "kind": "packages/rx-collaboration/supabase/functions",
+    "kind": "packages/rx-collaboration/shop",
     "count": 1,
-    "task": "T16"
+    "task": "T14"
   },
   {
     "file": "deploy/scripts/lib/stack.mjs",
-    "kind": "packages/rx-collaboration/supabase/migrations.json",
-    "count": 1,
-    "task": "T16"
+    "kind": "packages/rx-collaboration/shop",
+    "count": 2,
+    "task": "T14"
   },
-  { "file": "deploy/scripts/migration-check.mjs", "kind": "packages/rx-collaboration/dist", "count": 3, "task": "T17" },
-  { "file": "deploy/scripts/migrations.spec.mjs", "kind": "packages/rx-collaboration/dist", "count": 1, "task": "T17" },
+  {
+    "file": "deploy/scripts/migration-check.mjs",
+    "kind": "packages/rx-collaboration/dist",
+    "count": 3,
+    "task": "T17"
+  },
+  {
+    "file": "deploy/scripts/migration-check.mjs",
+    "kind": "packages/rx-collaboration/shop",
+    "count": 3,
+    "task": "T14"
+  },
   {
     "file": "deploy/scripts/migrations.spec.mjs",
-    "kind": "packages/rx-collaboration/supabase/migrations.json",
+    "kind": "packages/rx-collaboration/dist",
     "count": 1,
-    "task": "T16"
+    "task": "T17"
   },
   {
-    "file": "deploy/scripts/retention-check.mjs",
-    "kind": "packages/rx-collaboration/scripts",
+    "file": "deploy/scripts/migrations.spec.mjs",
+    "kind": "packages/rx-collaboration/shop",
     "count": 1,
-    "task": "T15"
+    "task": "T14"
   },
   {
-    "file": "deploy/scripts/rollback-drill.mjs",
-    "kind": "packages/rx-collaboration/scripts",
+    "file": "packages/orders/src/order-book.integration.spec.ts",
+    "kind": "packages/rx-collaboration/shop",
     "count": 1,
-    "task": "T15"
+    "task": "T14"
   },
   {
-    "file": "scripts/check-ac-continuity.mjs",
-    "kind": "packages/rx-collaboration/project.json",
-    "count": 1,
-    "task": "T19"
+    "file": "packages/orders/src/shop.testing.ts",
+    "kind": "packages/rx-collaboration/shop",
+    "count": 2,
+    "task": "T14"
   },
-  { "file": "scripts/check-ac-continuity.mjs", "kind": "scripts", "count": 1, "task": "T19" },
-  { "file": "scripts/check-ac-continuity.spec.mjs", "kind": "packages/rx-collaboration", "count": 1, "task": "T19" },
   {
-    "file": "scripts/check-ac-continuity.spec.mjs",
-    "kind": "packages/rx-collaboration/project.json",
-    "count": 1,
-    "task": "T19"
+    "file": "scripts/dev/prepare.mjs",
+    "kind": "packages/rx-collaboration/shop",
+    "count": 2,
+    "task": "T14"
   },
-  { "file": "scripts/check-ac-continuity.spec.mjs", "kind": "rx-collaboration:e2e", "count": 1, "task": "T19" },
-  { "file": "scripts/check-requirements.mjs", "kind": "requirements", "count": 1, "task": "T19" },
-  { "file": "scripts/check-requirements.mjs", "kind": "scripts", "count": 1, "task": "T19" },
-  { "file": "scripts/dev/accounts.mjs", "kind": "packages/rx-collaboration/scripts", "count": 2, "task": "T15" }
+  {
+    "file": "scripts/dev/prepare.spec.mjs",
+    "kind": "packages/rx-collaboration/shop",
+    "count": 2,
+    "task": "T14"
+  }
 ]
