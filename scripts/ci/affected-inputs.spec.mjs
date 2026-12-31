@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { execSync } from 'node:child_process';
 import { test } from 'node:test';
-import { packedPlatformSql } from '../../packages/rx-collaboration/scripts/package-manifest.mjs';
+import { deploymentFiles, packedPlatformSql } from '../../packages/rx-collaboration/scripts/package-manifest.mjs';
 import { projectsByTarget } from './projects-by-target.mjs';
 
 const fullstack = 'rx-admin-template-fullstack-e2e:e2e';
@@ -17,7 +17,8 @@ const runtime = [
   'rx-admin-template/packages/orders/src/order-list.ts',
   'packages/rx-collaboration/src/e2e/fixtures.testing.ts',
   'packages/rx-collaboration/scripts/browser-server.mjs',
-  'packages/rx-collaboration/supabase/migrations/202612130286_storefront_checkout.sql',
+  'packages/rx-collaboration/supabase/migrations/202612200290_team_storage.sql',
+  'packages/rx-collaboration/shop/migrations/202612130286_storefront_checkout.sql',
   'docker/sql/02-rx-sync-functions.sql',
   'docker/docker-compose.ci.yml',
   'docker/supabase-ci-up.sh'
@@ -63,15 +64,18 @@ function unselected(files, task) {
   return files.filter(file => !inputs.has(file));
 }
 
-test('只改上游单测、管理台需求文档、越界检查或检查用的清单，仍跑各自的测试，不启动全栈 E2E', () => {
+test('只改上游单测、管理台需求文档、越界检查或需求检查用的函数与清单，仍跑各自的测试，不启动全栈 E2E', () => {
+  const stories = 'rx-admin-template/requirements/external/rx-platform-stories.json';
   const checks = [
     'boundary/allowlist.json',
     'boundary/references.mjs',
     'check-boundary.mjs',
     'check-boundary.spec.mjs',
+    'mirror-rx-platform-stories.mjs',
+    'requirements-consistency.mjs',
     'requirements-evidence-baseline.json'
   ];
-  const tasks = affected([spec, appSpec, roadmap, ...checks.map(name => `rx-admin-template/scripts/${name}`)]);
+  const tasks = affected([spec, appSpec, roadmap, stories, ...checks.map(name => `rx-admin-template/scripts/${name}`)]);
   assert.ok(tasks['rx:test']);
   assert.ok(tasks['rx-admin-template-storefront:test']);
   assert.ok(tasks['rx-admin-template:test']);
@@ -126,9 +130,19 @@ test('协作包与它自己的全栈用例项目里跟踪的每个文件都选�
   assert.deepEqual(unselected(files, 'rx-collaboration:test'), []);
 });
 
-test('只改协作包的用例时，管理台产品根的 test 照样跑：AC 对照表核对那些用例的标题', () => {
-  const evidence = 'packages/rx-collaboration/src/server/repository.integration.spec.ts';
-  assert.ok(affected([evidence], 'test')['rx-admin-template:test']);
+test('只改平台包的用例时，管理台产品根的 test 照样跑：AC 对照表核对那些用例的标题', () => {
+  const evidence = [
+    'packages/rx-collaboration/src/server/repository.integration.spec.ts',
+    'packages/error-reporting/src/reporting.spec.ts'
+  ];
+  assert.deepEqual(unselected(evidence, 'rx-admin-template:test'), []);
+});
+
+test('只改平台包的用例：协作包重新构建，随包的用例清单才不是旧的；用到它的项目不重新构建，也不打包试装', () => {
+  const specs = ['packages/error-reporting/src/reporting.spec.ts', 'packages/rx-collaboration/src/roles.spec.ts'];
+  const tasks = affected(specs, 'build build-edge build-pages build-e2e pack-consumer e2e');
+  assert.deepEqual(Object.keys(tasks).sort(), ['rx-collaboration:build', 'rx-collaboration:build-edge']);
+  assert.deepEqual(tasks['rx-collaboration:build'].map(reason => reason.file).sort(), specs);
 });
 
 test('只改 React 构建配置引用的平台源码时，管理台产品根的 test 照样跑：它核对平台包还没构建时配置能加载', () => {
@@ -156,7 +170,9 @@ test('协作包的打包试装只在包的内容、它要的平台包或试装�
     'packages/rx-collaboration/src/auth.ts',
     'packages/rx-collaboration/src/server/test-database.testing.ts',
     'packages/rx-collaboration/tests/fixtures/themes.css',
-    'packages/rx-collaboration/supabase/migrations/202612130286_storefront_checkout.sql',
+    'packages/rx-collaboration/supabase/migrations/202612200290_team_storage.sql',
+    ...deploymentFiles.map(file => `packages/rx-collaboration/${file}`),
+    'packages/rx-collaboration/scripts/build-edge.mjs',
     ...packedPlatformSql.map(file => `docker/sql/${file}`),
     'packages/rx-model/src/index.ts',
     'packages/utils/src/index.ts',
@@ -165,6 +181,7 @@ test('协作包的打包试装只在包的内容、它要的平台包或试装�
   ];
   const others = [
     'packages/rx-collaboration/src/roles.spec.ts',
+    'packages/rx-collaboration/shop/migrations/202612130286_storefront_checkout.sql',
     'packages/rx-collaboration/tests/package-manifest.spec.ts',
     'packages/rx-admin/src/index.ts',
     'apps/rx-collaboration-e2e/e2e/access.spec.ts',

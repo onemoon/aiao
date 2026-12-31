@@ -112,6 +112,19 @@ export function unreleasedAdvice({ platform, uses }) {
   ].join('\n');
 }
 
+/**
+ * 协作函数里带着发布之后改过的平台代码时提醒打包的人：类型没变，所以不拦。
+ *
+ * @param version 文件包声明的 `@aiao/*` 版本
+ * @param packages `changedPlatform()` 的结果
+ */
+export const changedPlatformAdvice = (version, packages) =>
+  [
+    `The Edge Function in this package contains platform code changed after v${version}, while the host uses @aiao/* ${version}:`,
+    ...packages.map(name => `  - ${name}`),
+    'The types still match, so this is not an error. Check that the function works with the released client packages.'
+  ].join('\n');
+
 /** 入口或命令指向的文件，相对包根。 */
 const filesOf = target =>
   [...new Set(typeof target === 'string' ? [target] : Object.values(target))].map(file => file.replace(/^\.\//, ''));
@@ -125,15 +138,23 @@ const platformSql = [
   'production/rx-change-log-downgrade.sql',
   'production/rx-sync-access-upgrade.sql'
 ];
-/** 核对基线，相对包根：协作包自己的、示例业务加在它上面的，与宿主模式的。 */
+/** 核对基线，相对包根：独占一个库的与宿主模式的。 */
 export const installBaselines = Object.freeze([
   'supabase/install-baseline.json',
-  'supabase/install-baseline-example.json',
   'supabase/install-baseline-host.json'
 ]);
+/** 部署时从包里复制的文件，相对包根：协作函数的入口、在本机运行它的主服务，与每个迁移的回滚说明。 */
+export const deploymentFiles = Object.freeze([
+  'supabase/functions/admin-collaboration/index.ts',
+  'scripts/edge-runtime/main/index.ts',
+  'supabase/migrations.json'
+]);
+/** 打好的协作函数，相对包根。打包时从源码现打：工作区里的那一份可能没有，也可能是旧的。 */
+export const edgeBundle = 'supabase/functions/admin-collaboration/dist/collaboration.js';
 /** 测试入口要读的夹具，相对包根；`dist/` 与 `src/` 同级，两边用同一个相对路径读它们。 */
 export const packedFixtures = Object.freeze(['tests/fixtures/collaboration-schema.json', 'tests/fixtures/themes.css']);
-const unexpected = /(\.(spec|test|bench)\.|\.golden\.json$|^src\/|(^|\/)node_modules\/)/;
+/** 不该在包里的：用例、源码、依赖，与商城的应用目录 `shop/`（它不归协作包交付）。 */
+const unexpected = /(\.(spec|test|bench)\.|\.golden\.json$|^(src|shop)\/|(^|\/)node_modules\/)/;
 /** 只给测试用的文件：测试助手、夹具，与 `./testing` 入口自己。 */
 const testOnly = /(\.testing\.|-fixture\.|^tests\/|^dist\/testing\.)/;
 
@@ -158,7 +179,7 @@ function testFileProblems(manifest, files, references) {
 }
 
 /**
- * 核对要交付的文件：入口、命令与它们引用的文件都在，安装数据库的文件齐全，没有用例与源码，正式入口与命令用不到测试助手和夹具。
+ * 核对要交付的文件：入口、命令与它们引用的文件都在，安装数据库与部署函数的文件齐全，没有用例、源码与商城的文件，正式入口与命令用不到测试助手和夹具。
  *
  * @param manifest 随包的 package.json
  * @param contents 包里的文件与内容，文件相对包根
@@ -177,6 +198,8 @@ export function packageProblems(manifest, contents, migrations) {
     'README.md',
     'public/collaboration-sw.js',
     ...installBaselines,
+    ...deploymentFiles,
+    edgeBundle,
     ...migrations.map(name => `supabase/migrations/${name}`),
     ...platformSql.map(name => `docker/sql/${name}`)
   ];

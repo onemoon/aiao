@@ -1,7 +1,8 @@
 // 把协作包打成可以用 file: 安装的 tgz，不发布 npm。产物在 dist/tarball（`--pack-destination=<目录>` 换一处），用法见 README「装进别的仓库」。
 // - 编译产物与类型声明由 tsc 按 tsconfig.package.json 生成，不含用例；测试助手与夹具只有四个 `./testing*` 入口用到的，
-//   正式入口或命令引用到它们就停下；
+//   正式入口或命令引用到它们就停下；用例不进包，另带一份从源码生成的用例清单（case-list.mjs）；
 // - 安装数据库用的迁移与安装基线来自本包的 supabase/，平台 SQL 从仓库根的 docker/sql 复制进包，包因此不依赖仓库的目录结构；
+// - 部署用的文件也在包里：协作函数在打包时从源码现打（build-edge.mjs），连同它的入口、在本机运行它的主服务与迁移的回滚说明，部署时只复制；
 // - 版本号取自内容（package-manifest.mjs 的 contentVersion）：内容不变重打得到同一个版本，变了就是新版本；以前打出的 tgz 留着，正在用的
 //   使用方不会因为重打而找不到文件；
 // - 用到的平台能力与安装用的 SQL，都要与声明的 `@aiao/*` 版本一致（released-platform.mjs），否则停下并逐条列出。确实要按没发布的平台打（本机联调、
@@ -11,8 +12,13 @@ import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { buildEdge } from './build-edge.mjs';
+import { writeCaseList } from './case-list.mjs';
 import {
+  changedPlatformAdvice,
   contentVersion,
+  deploymentFiles,
+  edgeBundle,
   installBaselines,
   installSql,
   packageProblems,
@@ -24,7 +30,7 @@ import {
   unreleasedAdvice,
   unreleasedMark
 } from './package-manifest.mjs';
-import { unreleasedUses } from './released-platform.mjs';
+import { changedPlatform, unreleasedUses } from './released-platform.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const workspace = path.resolve(root, '../..');
@@ -68,12 +74,15 @@ const unreleased = unreleasedMark(
   { platformVersion, allowed: flags['allow-unreleased'] }
 );
 
+await writeCaseList(staging);
 await copy(path.join(root, 'README.md'), 'README.md');
 await copy(path.join(workspace, 'LICENSE'), 'LICENSE');
 await copy(path.join(root, 'public'), 'public');
 await copy(path.join(root, 'supabase/migrations'), 'supabase/migrations');
-for (const file of [...installBaselines, ...packedFixtures]) await copy(path.join(root, file), file);
+for (const file of [...installBaselines, ...deploymentFiles, ...packedFixtures])
+  await copy(path.join(root, file), file);
 for (const script of packedPlatformSql) await copy(path.join(workspace, 'docker/sql', script), `docker/sql/${script}`);
+const bundled = await buildEdge(path.join(staging, edgeBundle));
 const styles = await readFile(path.join(root, 'tailwind.css'), 'utf8');
 await writeFile(path.join(staging, 'tailwind.css'), packedStyles(styles));
 
@@ -96,3 +105,7 @@ execFileSync('npm', ['pack', '--silent', '--pack-destination', tarballs], { cwd:
 const tarball = `${manifest.name.replace('@', '').replace('/', '-')}-${version}.tgz`;
 console.info(`Packed ${manifest.name}@${version}: ${path.join(tarballs, tarball)}`);
 if (unreleased) console.warn(unreleasedAdvice(unreleased));
+else {
+  const changed = changedPlatform({ workspace, version: platformVersion, modules: bundled });
+  if (changed.length) console.warn(changedPlatformAdvice(platformVersion, changed));
+}

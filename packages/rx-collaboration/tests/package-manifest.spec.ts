@@ -3,6 +3,8 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
   contentVersion,
+  deploymentFiles,
+  edgeBundle,
   installBaselines,
   installSql,
   packageProblems,
@@ -63,13 +65,14 @@ describe('打包后的 package.json', () => {
     expect(manifest.types).toBe('./dist/index.d.ts');
   });
 
-  it('入口一个不少，四个测试入口也在内；带启动与安装两个命令', () => {
+  it('入口一个不少，四个测试入口与用例清单也在内；带启动与安装两个命令', () => {
     expect(Object.keys(manifest.exports)).toEqual(Object.keys(source.exports));
     expect(Object.keys(manifest.exports).filter(entry => entry.startsWith('./testing'))).toEqual([
       './testing',
       './testing/e2e',
       './testing/server',
-      './testing/source'
+      './testing/source',
+      './testing/cases.json'
     ]);
     expect(manifest.bin).toEqual(source.bin);
   });
@@ -116,6 +119,8 @@ describe('包内容核对', () => {
     'tailwind.css',
     'public/collaboration-sw.js',
     ...installBaselines,
+    ...deploymentFiles,
+    edgeBundle,
     'docker/sql/01-rx-system-tables.sql',
     'docker/sql/02-rx-sync-functions.sql',
     'docker/sql/04-rx-utils-functions.sql',
@@ -142,8 +147,8 @@ describe('包内容核对', () => {
   it('齐全时没有问题', () => {
     expect(problems(complete)).toEqual([]);
   });
-  it('缺迁移、缺入口文件时逐个报出', () => {
-    const missing = [`supabase/migrations/${migrations[0]}`, 'dist/server/index.js'];
+  it('缺迁移、缺入口文件、忘了生成用例清单时逐个报出', () => {
+    const missing = [`supabase/migrations/${migrations[0]}`, 'dist/server/index.js', 'dist/cases.testing.json'];
     expect(problems(complete.filter(file => !missing.includes(file)))).toEqual(
       expect.arrayContaining(missing.map(file => `missing ${file}`))
     );
@@ -161,13 +166,23 @@ describe('包内容核对', () => {
     expect([...installSql].sort()).toEqual([...new Set(used)].sort());
   });
   it('缺任何一份安装基线都报出', () => {
-    expect(installBaselines).toEqual([
-      'supabase/install-baseline.json',
-      'supabase/install-baseline-example.json',
-      'supabase/install-baseline-host.json'
-    ]);
+    expect(installBaselines).toEqual(['supabase/install-baseline.json', 'supabase/install-baseline-host.json']);
     for (const file of installBaselines)
       expect(problems(complete.filter(name => name !== file))).toContain(`missing ${file}`);
+  });
+  it('缺任何一份部署用的文件都报出：函数的入口与打好的产物、本机主服务、回滚说明', () => {
+    const files = [...deploymentFiles, edgeBundle];
+    expect(files.toSorted()).toEqual([
+      'scripts/edge-runtime/main/index.ts',
+      'supabase/functions/admin-collaboration/dist/collaboration.js',
+      'supabase/functions/admin-collaboration/index.ts',
+      'supabase/migrations.json'
+    ]);
+    for (const file of files) expect(problems(complete.filter(name => name !== file))).toEqual([`missing ${file}`]);
+  });
+  it('带上商城的任何一个文件都报出：它是应用的，不随包交付（US-344 AC#10）', () => {
+    const shop = ['shop/install-baseline.json', 'shop/migrations/202612130284_orders.sql', 'shop/fixtures.mjs'];
+    expect(problems([...complete, ...shop])).toEqual(shop.map(file => `unexpected ${file}`));
   });
   it('混进用例、没有测试入口用到的测试助手与夹具、.ts 源码时报出', () => {
     const extra = [
